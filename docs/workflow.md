@@ -14,9 +14,16 @@ gh repo list <user> --fork --limit 1000 --json name,parent \
 ```
 
 - Found: use it. No new fork.
-- Not found: confirm with the user (rule 1), then `gh repo fork storytold/<repo> --clone=false`; `<fork>` = `<repo>`.
+- Not found: if `<user>/<repo>` already exists (a personal repo with the same name, not a fork of storytold), the name is taken: ask the user for another name (e.g. `<repo>-craft`), confirm (rule 1), then `gh repo fork storytold/<repo> --clone=false --fork-name <name>`; `<fork>` = `<name>`. Check first, silent when free:
 
 ```sh
+if gh repo view <user>/<repo> --json name >/dev/null 2>&1; then echo taken; fi
+```
+
+- Otherwise: confirm with the user (rule 1), then `gh repo fork storytold/<repo> --clone=false`; `<fork>` = `<repo>`.
+
+```sh
+gh repo view <user>/<fork> --json isFork,parent --jq '.isFork and .parent.owner.login == "storytold" and .parent.name == "<repo>"'   # must print true
 gh repo clone <user>/<fork> <craft-home>/repos/<repo>
 git -C <craft-home>/repos/<repo> remote -v                       # check: see below
 git -C <craft-home>/repos/<repo> fetch upstream
@@ -24,6 +31,7 @@ git -C <craft-home>/repos/<repo> branch -u upstream/main main    # main tracks s
 git -C <craft-home>/repos/<repo> merge --ff-only upstream/main   # if it fails: see §2
 ```
 
+- The first `gh repo view` runs before cloning, and again after any clone, new or reused (`<user>/<fork>` = its `origin`). If it doesn't print `true`, stop: the repo is not a fork of `storytold/<repo>`. Never clone, fetch, branch or push into it.
 - `gh repo clone` of a fork adds the parent as `upstream` (`gh repo clone --help`).
 - Expected `remote -v`: `origin` = `<user>/<fork>`, `upstream` = `storytold/<repo>`.
 - If `origin` points at `storytold/*`: stop and tell the user.

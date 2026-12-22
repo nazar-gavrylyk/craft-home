@@ -19,12 +19,14 @@ ArtCraft is an open source suite of creative desktop and web apps written in Rus
 
 - git 2.31 or newer
 - GitHub CLI (`gh`), signed in
+- Git must be able to push to GitHub too (onboarding checks this; `gh auth login` asks about it)
 - A coding agent (see [Agents and tools](#agents-and-tools))
 - Linux, macOS or Windows. On Windows, install Git for Windows: its Git Bash runs the scripts. Windows support is new and not yet tested; please report problems.
 - The app's toolchain (Rust for most apps; cargo 1.91 or newer)
 - [mbx](https://github.com/jdx/mr-boxington), for Rust apps
+- Put craft-home outside synced folders (OneDrive, iCloud Drive, Dropbox, Google Drive): their sync clients upload and lock the build cache and git files, and break builds and git.
 
-The onboarding skill checks these for you and offers to install what's missing.
+The onboarding skill checks these for you and tells you how to install or sign in to what's missing.
 
 ## Get started
 
@@ -35,7 +37,7 @@ Paste this into your coding agent:
 ```text
 Set up craft-home for me (https://github.com/nazar-gavrylyk/craft-home), a workspace for contributing to ArtCraft.
 1. Ask where to put it (default: ~/craft-home).
-2. Clone it there. Use SSH (git@github.com:nazar-gavrylyk/craft-home.git) if `gh config get git_protocol` says ssh, otherwise HTTPS.
+2. Clone it there. Use SSH (git@github.com:nazar-gavrylyk/craft-home.git) if `gh config get git_protocol` says ssh, otherwise HTTPS. If the folder already holds craft-home (AGENTS.md is there), don't clone: run `git pull --ff-only` in it and continue at step 3. If the folder exists and is not craft-home, ask for another folder. Never delete a folder.
 3. Read its AGENTS.md, then follow skills/craft-onboard/SKILL.md step by step, working from the craft-home folder.
 4. At the end, tell me to open my agent in the craft-home folder from now on, so its skills load.
 ```
