@@ -45,14 +45,14 @@ git -C <craft-home>/repos/<repo> worktree add --no-track ../../work/<task>/<repo
 
 ## Build cache
 
-- Never call `cargo` directly. From inside any worktree of the repo (under `<craft-home>/work/` or created by a harness elsewhere), run `<craft-home>/scripts/cargo.sh <args>` (e.g. `test -p <crate>`). It uses `<craft-home>/.cache/target/<repo>` (`<repo>` from the `upstream` remote) as cargo's shared build dir and refuses to run outside a worktree of an app repo or in its main clone.
+- Never call `cargo` directly. From inside any worktree of the repo (under `<craft-home>/work/` or created by a harness elsewhere), run `cargo wtcache <args>` (e.g. `cargo wtcache test -p <crate>`). [cargo-wtcache](https://github.com/nazar-gavrylyk/cargo-wtcache) needs cargo 1.91 or newer. Check: `cargo wtcache --version` must print `cargo-wtcache` 0.1.1 or newer; anything else (an error, or cargo's own version from an older install) means offer `cargo install cargo-wtcache` (also upgrades).
 - Never add `.cargo/config.toml` or other files to the app repo for this.
-- All worktrees of one repo share that build dir, so dependencies are built once; the repo's own crates compile once per worktree. The script gives each worktree its own copy of them (a per-worktree `RUSTC_WORKSPACE_WRAPPER` under `<craft-home>/.cache/target/<repo>/.craft-home/<id>/`), so a build never reuses another worktree's stale crates.
-- Final outputs (the binaries `test` and `run` start) go to the worktree's own `.craft-home/<id>/target`, so a build in another worktree can't swap them mid-test. This needs cargo 1.91 or newer; older cargo puts everything in the worktree's own folder (correct, but dependencies build once per worktree).
-- Only `build`, `check`, `test`, `run` and `bench` use the shared build dir. Everything else (`clippy`, `xtask`, `doc`, aliases) gets its own folder per worktree (`<craft-home>/.cache/target/<repo>/.craft-home/<id>/isolated`), because clippy replaces the wrapper and rustdoc ignores it; the first such run in a worktree builds the dependencies there once.
-- On Windows, cargo can't run that wrapper, so every command uses the worktree's own folder: dependencies build once per worktree.
-- Cargo locks the folder: parallel builds of the same repo wait for each other.
-- Cleanup of a task does not delete the cache, and the cache grows with each worktree (one copy of the repo's own crates per worktree). To reclaim disk, `rm -rf <craft-home>/.cache/target/<repo>` (ask the user first).
+- All worktrees of one repo share one build dir, so dependencies are built once; each worktree's own crates build separately, so a build never reuses another worktree's stale crates. Final outputs go to the worktree's own `./target`.
+- Shared: `build`, `check`, `test`, `run`, `bench`, `doc`, `clippy`. Everything else (`nextest`, `fix`, `clippy --fix`, `xtask`, aliases) gets its own folder per worktree, where the first run builds the dependencies once.
+- It refuses to run if a rustc workspace wrapper is already set (`RUSTC_WORKSPACE_WRAPPER`, or `build.rustc-workspace-wrapper` in a cargo config); tell the user.
+- One lock per profile: while one worktree compiles, the others wait.
+- Data lives in `$CARGO_WTCACHE_DIR` if set, else the OS cache folder (`~/.cache/cargo-wtcache` on Linux, `~/Library/Caches/cargo-wtcache` on macOS, `%LOCALAPPDATA%\cargo-wtcache` on Windows), not in `<craft-home>`. Per repo: `<repo>/build/` (shared dependencies) and `<repo>/wt/<id>/` (one worktree's own data).
+- The cache grows with each worktree. To reclaim disk, `cargo wtcache prune` deletes data of worktrees that no longer exist; deleting `<repo>/build/` is always safe and costs one dependency rebuild (ask the user first).
 
 ## Worktrees made by another tool
 
@@ -107,14 +107,13 @@ Before a rebase of an already pushed branch with no PR, push needs `--force-with
 ## 5. Cleanup (PR merged or closed; ask the user first)
 
 ```sh
-id=$(git -C <craft-home>/work/<task>/<repo> rev-parse --show-toplevel | cksum | cut -d' ' -f1)   # before removing
+(cd <craft-home>/work/<task>/<repo> && cargo wtcache clean) || true   # before `worktree remove`; `prune` catches a miss
 git -C <craft-home>/repos/<repo> worktree remove ../../work/<task>/<repo>
 git -C <craft-home>/repos/<repo> branch -D <type>/<task>   # -d fails after squash merges
-rm -rf "<craft-home>/.cache/target/<repo>/.craft-home/$id" # this worktree's own build folders
 rm -r <craft-home>/work/<task>                             # includes TASK.md and notes/
 ```
 
-Only for worktrees under `<craft-home>/work/`; see "Worktrees made by another tool". The shared dependency cache in `<craft-home>/.cache/target/<repo>` is kept.
+Only for worktrees under `<craft-home>/work/`; see "Worktrees made by another tool". The shared dependencies stay in the cache (Build cache).
 
 Run these in order and stop at the first failure: if `worktree remove` fails (dirty tree), tell the user and do not delete `<craft-home>/work/<task>`; never add `--force` without the user's OK. Optionally delete the remote branch: `git -C <craft-home>/repos/<repo> push origin --delete <type>/<task>` (confirm first).
 
