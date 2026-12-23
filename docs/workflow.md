@@ -54,7 +54,7 @@ git -C <craft-home>/repos/<repo> worktree add --no-track ../../work/<task>/<repo
 - It refuses to run if a rustc workspace wrapper is already set (`RUSTC_WORKSPACE_WRAPPER`, or `build.rustc-workspace-wrapper` in a cargo config); tell the user.
 - One lock per profile: while one worktree compiles, the others wait.
 - Data lives in `$CARGO_WTCACHE_DIR` if set, else the OS cache folder (`~/.cache/cargo-wtcache` on Linux, `~/Library/Caches/cargo-wtcache` on macOS, `%LOCALAPPDATA%\cargo-wtcache` on Windows), not in `<craft-home>`. Per repo: `<repo>/build/` (shared dependencies) and `<repo>/wt/<id>/` (one worktree's own data).
-- The cache grows with each worktree. `cargo wtcache prune` deletes all data of worktrees that no longer exist, including ones removed by another tool; cleanup (§5) runs it, and `craft-status` offers it. deleting `<repo>/build/` is always safe and costs one dependency rebuild (ask the user first).
+- The cache grows with each worktree. Cleanup (§5) runs `cargo wtcache clean`, which deletes the worktree's own builds and keeps the shared dependencies. `cargo wtcache prune` deletes all data of worktrees that no longer exist, including ones removed by another tool, but for a repo with no worktree left it also deletes the shared dependencies; `craft-status` offers it with that warning. deleting `<repo>/build/` is always safe and costs one dependency rebuild (ask the user first).
 
 ## Worktrees made by another tool
 
@@ -109,13 +109,13 @@ Before a rebase of an already pushed branch with no PR, push needs `--force-with
 ## 5. Cleanup (PR merged or closed; ask the user first)
 
 ```sh
+(cd <craft-home>/work/<task>/<repo> && cargo wtcache clean) || true   # before `worktree remove`; keeps shared dependencies
 git -C <craft-home>/repos/<repo> worktree remove ../../work/<task>/<repo>
-(cd <craft-home> && cargo wtcache prune) || true            # deletes the removed worktree's build data
 git -C <craft-home>/repos/<repo> branch -D <type>/<task>   # -d fails after squash merges
 rm -r <craft-home>/work/<task>                             # includes TASK.md and notes/
 ```
 
-Only for worktrees under `<craft-home>/work/`; see "Worktrees made by another tool". The shared dependencies stay in the cache while any worktree of the repo is left; `prune` deletes them with the last one, and the next task rebuilds them once.
+Only for worktrees under `<craft-home>/work/`; see "Worktrees made by another tool". The shared dependencies stay in the cache, so the next task on that app reuses them (Build cache).
 
 Run these in order and stop at the first failure: if `worktree remove` fails (dirty tree), tell the user and do not delete `<craft-home>/work/<task>`; never add `--force` without the user's OK. Optionally delete the remote branch: `git -C <craft-home>/repos/<repo> push origin --delete <type>/<task>` (confirm first).
 
