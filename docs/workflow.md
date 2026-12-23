@@ -54,7 +54,7 @@ git -C <craft-home>/repos/<repo> worktree add --no-track ../../work/<task>/<repo
 - It refuses to run if a rustc workspace wrapper is already set (`RUSTC_WORKSPACE_WRAPPER`, or `build.rustc-workspace-wrapper` in a cargo config); tell the user.
 - One lock per profile: while one worktree compiles, the others wait.
 - Data lives in `$CARGO_WTCACHE_DIR` if set, else the OS cache folder (`~/.cache/cargo-wtcache` on Linux, `~/Library/Caches/cargo-wtcache` on macOS, `%LOCALAPPDATA%\cargo-wtcache` on Windows), not in `<craft-home>`. Per repo: `<repo>/build/` (shared dependencies) and `<repo>/wt/<id>/` (one worktree's own data).
-- The cache grows with each worktree. Cleanup (§5) runs `cargo wtcache clean`, which deletes the worktree's own builds and keeps the shared dependencies. `cargo wtcache prune` deletes all data of worktrees that no longer exist, including ones removed by another tool, but for a repo with no worktree left it also deletes the shared dependencies; `craft-status` offers it with that warning. deleting `<repo>/build/` is always safe and costs one dependency rebuild (ask the user first).
+- The cache grows with each worktree. Cleanup (§5) runs `cargo wtcache clean`, which deletes the worktree's own builds (its separate build folder too) and keeps the shared dependencies. `cargo wtcache prune` deletes all data of worktrees that no longer exist, including ones removed by another tool, and keeps the shared dependencies while the repo's main clone exists; `craft-status` offers it. Deleting `<repo>/build/` is always safe and costs one dependency rebuild (ask the user first).
 
 ## Worktrees made by another tool
 
