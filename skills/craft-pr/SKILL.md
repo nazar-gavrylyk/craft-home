@@ -6,7 +6,7 @@ description: Run checks, draft and open the pull request; use when the branch is
 # craft-pr
 
 1. Read `<craft-home>/work/<task>/TASK.md`.
-2. In the worktree from TASK.md `worktrees:` (TASK.md and `notes/` are always under `<craft-home>/work/<task>/`) run only the scoped checks for the changed crates (AGENTS.md rule 7: `fmt`, `clippy -p`, `test -p` through `cargo wtcache`; never CI, even if the repo suggests it).
+2. In the worktree from TASK.md `worktrees:` (TASK.md and `notes/` are always under `<craft-home>/work/<task>/`) run only the scoped checks for the changed crates (AGENTS.md rule 7: `fmt`, `clippy -p`, `test -p` through `<craft-home>/scripts/cargo.sh`; never CI, even if the repo suggests it).
 3. Report failures as they are and stop if any fail.
 4. Refresh the standards as in `craft-lookup` step 4, then read `<craft-home>/repos/craft-contrib/standards/pull-requests.md` and the repo's `.github/pull_request_template.md` if it exists (test for it first, don't error); draft title and body following them.
 5. Show the user: branch, commits, title, body, and the plan as future: "Will push `<branch>` to `origin` (`<user>/<fork>`) and open the PR on `storytold/<repo>`". Nothing public has happened yet; never claim it has. Ask once.

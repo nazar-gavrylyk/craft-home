@@ -45,16 +45,16 @@ git -C <craft-home>/repos/<repo> worktree add --no-track ../../work/<task>/<repo
 
 ## Build cache
 
-- Never call `cargo` directly. From inside any worktree of the repo (under `<craft-home>/work/` or created by a harness elsewhere), run `cargo wtcache <args>` (e.g. `cargo wtcache test -p <crate>`).
-- Never build in the main clone (`<craft-home>/repos/<repo>`) or in craft-home itself; cargo-wtcache does not refuse them. Before the first `cargo wtcache` in a folder, check `git rev-parse --path-format=absolute --git-dir` differs from `git rev-parse --path-format=absolute --git-common-dir`; if they are equal (a main clone), stop and tell the user.
-- [cargo-wtcache](https://github.com/nazar-gavrylyk/cargo-wtcache) needs cargo 1.91 or newer. Install or update it with `cargo install cargo-wtcache`: no version pin, it always installs the latest release and upgrades an older install. `cargo wtcache --version` printing anything other than `cargo-wtcache <version>` (an error, or cargo's own version) means it is missing or outdated.
-- Never add `.cargo/config.toml` or other files to the app repo for this.
-- All worktrees of one repo share one build dir, so dependencies are built once; each worktree's own crates build separately, so a build never reuses another worktree's stale crates. Final outputs go to the worktree's own `./target`.
-- Shared: `build`, `check`, `test`, `run`, `bench`, `doc`, `clippy`. Everything else (`nextest`, `fix`, `clippy --fix`, `xtask`, aliases) gets its own folder per worktree, where the first run builds the dependencies once.
-- It refuses to run if a rustc workspace wrapper is already set (`RUSTC_WORKSPACE_WRAPPER`, or `build.rustc-workspace-wrapper` in a cargo config); tell the user.
-- One lock per profile: while one worktree compiles, the others wait.
-- Data lives in `$CARGO_WTCACHE_DIR` if set, else the OS cache folder (`~/.cache/cargo-wtcache` on Linux, `~/Library/Caches/cargo-wtcache` on macOS, `%LOCALAPPDATA%\cargo-wtcache` on Windows), not in `<craft-home>`. Per repo: `<repo>/build/` (shared dependencies) and `<repo>/wt/<id>/` (one worktree's own data).
-- The cache grows with each worktree. Cleanup (§5) runs `cargo wtcache clean`, which deletes the worktree's own builds (its separate build folder too) and keeps the shared dependencies. `cargo wtcache prune` deletes all data of worktrees that no longer exist, including ones removed by another tool, and keeps the shared dependencies while the repo's main clone exists; `craft-status` offers it. Deleting `<repo>/build/` is always safe and costs one dependency rebuild (ask the user first).
+- Never call `cargo` directly. From inside any worktree of the repo (under `<craft-home>/work/` or created by a harness elsewhere), run `<craft-home>/scripts/cargo.sh <args>` (e.g. `<craft-home>/scripts/cargo.sh test -p <crate>`). It runs cargo through [mbx](https://github.com/jdx/mr-boxington) and refuses to run outside a git repo, in the app's main clone or in craft-home.
+- Install or upgrade mbx with `cargo install mbx --locked`, run from `<craft-home>` so an app's pinned toolchain isn't used (needs Rust 1.91 or newer); `mbx --version` shows whether it is installed. Don't run `mbx setup` or `mbx settings set`: the script configures mbx itself.
+- Never add `.cargo/config.toml`, `.mbx.toml` or other files to the app repo for this.
+- One content-addressed store serves every worktree: dependencies and the repo's own crates, build scripts and clippy results are reused across worktrees whenever their inputs match.
+- Each worktree's `./target` becomes a symlink to a managed target in the cache (on Windows only with Developer Mode; otherwise a plain `target/`). mbx may add `/target` to the clone's shared `.git/info/exclude`; that is expected, don't revert it.
+- Worktrees build in parallel.
+- Cache: `<craft-home>/.cache/mbx`, limited by the total budget the script sets; mbx collects old data itself. Its files are read-only, so deleting it by hand (ask the user first) needs `chmod -R u+w "<craft-home>/.cache/mbx"` before `rm -rf "<craft-home>/.cache/mbx"`.
+- Plain `cargo` (run by an editor or a harness) in a worktree can fail with `output file ... is not writeable`: on filesystems like ext4 mbx restores outputs as read-only hard links. Fix: remove the reported file, or run `<craft-home>/scripts/cargo.sh clean` (`mbx clean`) in that worktree. `MBX_RESTORE_HARDLINK=false` avoids it for later restores, at the cost of copying every restored output.
+- Cleanup (§5) runs `mbx clean`, which removes the worktree's managed target, link and learned incremental state; the shared store stays. `mbx gc` collects the targets of worktrees that no longer exist, including ones removed by another tool: run `<craft-home>/scripts/cargo.sh gc` from any app worktree, or elsewhere `MBX_CACHE_DIR="<craft-home>/.cache/mbx" MBX_GC_MAX_TOTAL_SIZE=30GiB mbx gc`. `craft-status` offers it.
+- Old caches, unused since the switch to mbx: `<craft-home>/.cache/target` (before cargo-wtcache) and cargo-wtcache's data folder (`$CARGO_WTCACHE_DIR` if set, else `~/.cache/cargo-wtcache` on Linux, `~/Library/Caches/cargo-wtcache` on macOS, `$LOCALAPPDATA/cargo-wtcache` in Git Bash on Windows). Check each with `[ -d "<path>" ]`; offer to delete those that exist with `rm -rf "<path>"`, and `cargo uninstall cargo-wtcache` if `cargo install --list` shows it; run them only after the user agrees.
 
 ## Worktrees made by another tool
 
@@ -109,13 +109,13 @@ Before a rebase of an already pushed branch with no PR, push needs `--force-with
 ## 5. Cleanup (PR merged or closed; ask the user first)
 
 ```sh
-(cd <craft-home>/work/<task>/<repo> && cargo wtcache clean) || true   # before `worktree remove`; keeps shared dependencies
+(cd "<craft-home>/work/<task>/<repo>" && "<craft-home>/scripts/cargo.sh" clean) || true   # mbx clean, before `worktree remove`; keeps the shared store
 git -C <craft-home>/repos/<repo> worktree remove ../../work/<task>/<repo>
 git -C <craft-home>/repos/<repo> branch -D <type>/<task>   # -d fails after squash merges
 rm -r <craft-home>/work/<task>                             # includes TASK.md and notes/
 ```
 
-Only for worktrees under `<craft-home>/work/`; see "Worktrees made by another tool". The shared dependencies stay in the cache, so the next task on that app reuses them (Build cache).
+Only for worktrees under `<craft-home>/work/`; see "Worktrees made by another tool". The shared store stays in the cache, so the next task on that app reuses it (Build cache).
 
 Run these in order and stop at the first failure: if `worktree remove` fails (dirty tree), tell the user and do not delete `<craft-home>/work/<task>`; never add `--force` without the user's OK. Optionally delete the remote branch: `git -C <craft-home>/repos/<repo> push origin --delete <type>/<task>` (confirm first).
 
