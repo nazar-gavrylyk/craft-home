@@ -18,9 +18,9 @@ gh search code --owner storytold --language rust "<term>"  # then all apps
 gh search code --owner storytold --filename Cargo.toml "<crate>"   # who depends on what
 ```
 
-- Useful flags: `--repo`, `--owner`, `--language`, `--filename`, `--extension`, `--match file|path`, `-L <n>` (default 30), `--json path,repository,url`.
+- Useful flags: `--repo`, `--owner`, `--language`, `--filename`, `--extension`, `--match file|path`, `-L "<n>"` (default 30), `--json path,repository,url`.
 - `gh` uses the legacy code search: no regex, results can differ from github.com, and very recent code may be missing. Also read `<craft-home>/repos/craft-libs` or the crate's README when a hit looks close.
-- Try several terms (type names, function names, domain words).
+- Try several terms (type names, function names, domain words), each only letters, digits, spaces and `_.-`.
 
 ## Decide
 

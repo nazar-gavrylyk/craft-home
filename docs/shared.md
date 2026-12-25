@@ -1,6 +1,6 @@
 # Shared repos
 
-Not apps. For any repo not listed, use `gh repo view storytold/<name>`. Read each repo's README and the listed files before changing it. Every repo has README.md unless noted; "Read first" lists the other key root files (most repos also have a `CLAUDE.md`, not listed). Lists can go out of date: check the repo itself.
+Not apps. For any repo not listed, use `gh repo view "storytold/<name>"`. Read each repo's README and the listed files before changing it. Every repo has README.md unless noted; "Read first" lists the other key root files (most repos also have a `CLAUDE.md`, not listed). Lists can go out of date: check the repo itself.
 
 ## Libraries
 

@@ -1,6 +1,6 @@
 # Craft apps
 
-For any app not listed, use `gh repo view storytold/<name>`. Read each repo's README and the listed files before changing it. Status is from the README (verify before relying on it). Apps are Rust unless noted. Every repo below has README.md; "Read first" lists the other key root files (most repos also have a `CLAUDE.md`, not listed). Lists can go out of date: check the repo itself.
+For any app not listed, use `gh repo view "storytold/<name>"`. Read each repo's README and the listed files before changing it. Status is from the README (verify before relying on it). Apps are Rust unless noted. Every repo below has README.md; "Read first" lists the other key root files (most repos also have a `CLAUDE.md`, not listed). Lists can go out of date: check the repo itself.
 
 ## Core
 
