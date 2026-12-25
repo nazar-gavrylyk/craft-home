@@ -24,9 +24,9 @@ ArtCraft is an open source suite of creative desktop and web apps written in Rus
 - Linux, macOS or Windows. On Windows, install Git for Windows: its Git Bash runs the scripts. Windows support is new and not yet tested; please report problems.
 - The app's toolchain (Rust for most apps; cargo 1.91 or newer)
 - [mbx](https://github.com/jdx/mr-boxington), for Rust apps
-- Put craft-home outside synced folders (OneDrive, iCloud Drive, Dropbox, Google Drive): their sync clients upload and lock the build cache and git files, and break builds and git.
+- Put craft-home outside synced folders (OneDrive, iCloud Drive, Dropbox, Google Drive, Box): their sync clients upload and lock the build cache and git files, and break builds and git.
 
-The onboarding skill checks these for you and tells you how to install or sign in to what's missing.
+The onboarding skill checks these for you and offers a way to install or sign in to what's missing.
 
 ## Get started
 
@@ -36,8 +36,8 @@ Paste this into your coding agent:
 
 ```text
 Set up craft-home for me (https://github.com/nazar-gavrylyk/craft-home), a workspace for contributing to ArtCraft.
-1. Ask where to put it (default: ~/craft-home).
-2. Clone it there. Use SSH (git@github.com:nazar-gavrylyk/craft-home.git) if `gh config get git_protocol` says ssh, otherwise HTTPS. If the folder already holds craft-home (AGENTS.md is there), don't clone: run `git pull --ff-only` in it and continue at step 3. If the folder exists and is not craft-home, ask for another folder. Never delete a folder.
+1. Ask where to put it (default: ~/craft-home). If its path (`pwd -P` of the folder or its nearest existing parent) contains, ignoring case, OneDrive, Mobile Documents, CloudStorage, Dropbox, Google Drive, GoogleDrive, My Drive or a Box or Box Sync folder, ask for another folder: sync clients break builds and git. On macOS, if it is under ~/Desktop or ~/Documents, ask whether iCloud syncs them (the path doesn't show it).
+2. Clone it there. Use SSH (git@github.com:nazar-gavrylyk/craft-home.git) if `gh config get git_protocol` says ssh, otherwise HTTPS. If the folder exists, it is craft-home only if, in it, `git remote get-url --all origin` prints exactly `https://github.com/nazar-gavrylyk/craft-home`, `git@github.com:nazar-gavrylyk/craft-home` or `ssh://git@github.com/nazar-gavrylyk/craft-home` (with or without `.git`), `git branch --show-current` prints `main` and `git status --porcelain` prints nothing. Then don't clone: update it with its skills/craft-update/SKILL.md, with `<craft-home>` = this folder (it shows the changes and asks) and continue at step 3. Otherwise stop and ask me what to do. Never delete a folder.
 3. Read its AGENTS.md, then follow skills/craft-onboard/SKILL.md step by step, working from the craft-home folder.
 4. At the end, tell me to open my agent in the craft-home folder from now on, so its skills load.
 ```
@@ -70,7 +70,7 @@ Open your agent in that folder and ask it to "onboard me" (in Claude Code you ca
 - Skills live in `skills/`. `.claude/skills` and `.agents/skills` hold copies made by `scripts/sync-skills.sh` (no symlinks, so Windows works too); they refresh at session start (automatically in Claude Code; other agents run it because `AGENTS.md` says so) and after each update. Your own skills in those folders are kept, but don't name them `craft-*`: a skill craft-home ships replaces the folder with the same name.
 - Works inside tools that run agents in their own worktrees, such as T3 Code, Orca or herdr: the agent uses the tool's worktree and branch instead of creating its own, and never deletes a worktree it didn't create.
 - Setting up such a tool: add your craft-home folder as the project and start sessions there, so the agent loads craft-home's rules and skills. If the tool gives each session its own worktree of craft-home, that's fine: tasks, clones and the build cache still go to your main craft-home folder. Such a worktree is a snapshot of craft-home, so updates reach it in the next new session (new worktree), not in the one already open.
-- In Claude Code, `.claude/settings.json` asks before pushes, PRs, comments, `gh api` writes, recursive `rm`, `curl` and `wget`, and blocks `git push --force`, `-f` and `--mirror`, `gh auth token` and `.env` reads. This is a partial backstop: it applies only when the session starts in the craft-home folder, and `sh -c` or `bash -c`, absolute paths, scripts and aliases, other force-push forms, and git or gh config aliases get past it. The real guard is the confirmation before every public action (`AGENTS.md` rule 1); other agents need their own approval config.
+- In Claude Code, `.claude/settings.json` asks before pushes, PRs, comments, `gh api` writes, recursive `rm`, `curl`, `wget` and `cargo install`, and blocks `git push --force`, `-f` and `--mirror`, `gh auth token`, `git credential` and `.env` reads. This is a partial backstop: it applies only when the session starts in the craft-home folder, and `sh -c` or `bash -c`, absolute paths, scripts and aliases, other force-push forms, and git or gh config aliases get past it. The real guard is the confirmation before every public action (`AGENTS.md` rule 1); other agents need their own approval config.
 - To start a session in an app repo instead (so the tool makes worktrees of the app), begin with: "Use craft-home: read AGENTS.md in the folder named in ~/.config/craft-home/root." The agent then works in the tool's worktree.
 
 ## How it works

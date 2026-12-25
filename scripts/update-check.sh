@@ -17,12 +17,14 @@ sh "$(dirname "$0")/sync-skills.sh" >/dev/null 2>&1 ||
 root=$(cd "$(dirname "$0")/.." 2>/dev/null && pwd -P) || exit 0
 gitdir=$(git -C "$root" rev-parse --path-format=absolute --git-dir 2>/dev/null) || exit 0
 common=$(git -C "$root" rev-parse --path-format=absolute --git-common-dir 2>/dev/null) || exit 0
-[ "$gitdir" = "$common" ] || root=$(dirname "$common")
+[ "$gitdir" = "$common" ] || root=$(cd "$(dirname "$common")" && pwd -P) || exit 0
 # Agents find craft-home through ~/.config/craft-home/root (AGENTS.md). If it
-# names another folder (moved, re-cloned, or a second copy), say so.
+# names another folder (moved, re-cloned, or a second copy) or a relative path,
+# say so. The agent sees only its first line, without control characters.
 rec=$(cat "$HOME/.config/craft-home/root" 2>/dev/null) || rec=
-if [ -n "$rec" ] && [ "$( (cd "$rec" 2>/dev/null && pwd -P) )" != "$root" ]; then
-  echo "craft-home location mismatch: ~/.config/craft-home/root names $rec, but this session runs in $root. Before other work, ask the user which craft-home folder to use; to use this one, run sh \"$root/scripts/sync-skills.sh\" --record-root."
+case $rec in /* | ?:/*) was=$(cd "$rec" 2>/dev/null && pwd -P) ;; *) was= ;; esac
+if [ -n "$rec" ] && [ "$was" != "$root" ]; then
+  echo "craft-home location mismatch: ~/.config/craft-home/root names $(printf '%s\n' "$rec" | head -n 1 | tr -d '[:cntrl:]'), but this session runs in $root. Before other work, ask the user which craft-home folder to use; to use this one, run sh \"$root/scripts/sync-skills.sh\" --record-root --replace."
 fi
 state="$root/.cache/update-check"
 mkdir -p "$root/.cache" 2>/dev/null || exit 0

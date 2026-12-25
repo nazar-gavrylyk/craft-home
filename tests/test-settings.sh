@@ -1,7 +1,8 @@
 #!/bin/sh
 # Checks .claude/settings.json: valid JSON, the SessionStart update-check hook,
-# ask rules for public or destructive writes, deny rules for history rewrites,
-# the gh token and .env files, and no allow rule that could approve a write.
+# ask rules for public or destructive writes and installs, deny rules for history
+# rewrites, the gh token, git credentials and .env files, and no allow rule that
+# could approve a write.
 dir=$(cd "$(dirname "$0")" && pwd -P)
 # shellcheck source=tests/lib.sh
 . "$dir/lib.sh"
@@ -32,7 +33,7 @@ has_hook() {
 }
 check "SessionStart hook runs update-check.sh on startup|resume" has_hook
 
-# The public and destructive commands the skills run ask first.
+# The public and destructive commands the skills run, and installs, ask first.
 # Ask rules beat matching allows, so they name write subcommands only: a broad
 # `gh pr *` would prompt on every `gh pr view`. A mid-pattern * covers the
 # `git -C <dir>` and `git -c k=v` forms.
@@ -52,15 +53,17 @@ need ask \
   'Bash(gh run rerun *)' 'Bash(gh run cancel *)' 'Bash(gh -R *)' 'Bash(gh --repo *)' \
   'Bash(gh api *-X*)' 'Bash(gh api *--method*)' 'Bash(gh api * -f*)' 'Bash(gh api * -F*)' \
   'Bash(gh api *--field*)' 'Bash(gh api *--raw-field*)' 'Bash(gh api *--input*)' 'Bash(gh api graphql*)' \
-  'Bash(curl *)' 'Bash(wget *)'
+  'Bash(curl *)' 'Bash(wget *)' \
+  'Bash(cargo install *)' 'Bash(cargo * install *)'
 
-# Never allowed: rewriting remote history, printing the gh token, reading .env
-# files anywhere (// is an absolute path). `git push --delete` is not denied
-# (cleanup runs it after the user confirms), and `--force *` does not match
-# `--force-with-lease=...`.
+# Never allowed: rewriting remote history, printing the gh token or stored git
+# credentials, reading .env files anywhere (// is an absolute path). `git push
+# --delete` is not denied (cleanup runs it after the user confirms), and
+# `--force *` does not match `--force-with-lease=...`.
 need deny \
   'Bash(git push --force *)' 'Bash(git push -f *)' 'Bash(git push --mirror *)' \
-  'Bash(gh auth token*)' 'Bash(gh auth status *-t*)' 'Read(//**/.env)' 'Read(//**/.env.*)'
+  'Bash(gh auth token*)' 'Bash(gh auth status *-t*)' 'Read(//**/.env)' 'Read(//**/.env.*)' \
+  'Bash(git credential*)' 'Bash(gh auth git-credential*)'
 
 # No allow rule may approve a write. An ask rule wins over a matching allow, so
 # this only guards against dangerous allows; none are required.

@@ -7,18 +7,37 @@
 # Runs at onboarding, after craft-update, and at every session start
 # (update-check.sh). Skips skills that are already up to date.
 # --record-root (onboarding) also writes the main craft-home checkout to
-# ~/.config/craft-home/root, where agents look it up (AGENTS.md).
+# ~/.config/craft-home/root, where agents look it up (AGENTS.md). If that file
+# already names another folder (or one that is gone), it writes nothing and
+# exits 4; --record-root --replace overwrites it.
 set -eu
 root=$(cd "$(dirname "$0")/.." && pwd -P)
 if [ "${1:-}" = --record-root ]; then
   main=$root
   # From a worktree of craft-home, record its main checkout.
   if c=$(git -C "$root" rev-parse --path-format=absolute --git-common-dir 2>/dev/null) &&
-    [ -f "$(dirname "$c")/scripts/sync-skills.sh" ]; then main=$(dirname "$c"); fi
+    [ -f "$(dirname "$c")/scripts/sync-skills.sh" ]; then main=$(cd "$(dirname "$c")" && pwd -P); fi
+  case $main in *"
+"*) echo "sync-skills: the craft-home path contains a newline; not recorded" >&2; exit 1 ;; esac
   # Windows: a C:/... path that PowerShell agents can use too.
-  if command -v cygpath >/dev/null 2>&1; then main=$(cygpath -m "$main"); fi
-  mkdir -p "$HOME/.config/craft-home"
-  printf '%s\n' "$main" > "$HOME/.config/craft-home/root"
+  win() { if command -v cygpath >/dev/null 2>&1; then cygpath -m "$1"; else printf '%s\n' "$1"; fi; }
+  main=$(win "$main")
+  rec=$HOME/.config/craft-home/root
+  old=$(cat "$rec" 2>/dev/null) || old=
+  was=
+  case $old in /* | ?:/*) if was=$(cd "$old" 2>/dev/null && pwd -P); then was=$(win "$was"); fi ;; esac
+  if [ "$was" != "$main" ]; then
+    if [ -n "$old" ] && [ "${2:-}" != --replace ]; then
+      shown=$(printf '%s\n' "$old" | head -n 1 | tr -d '[:cntrl:]')
+      echo "sync-skills: ~/.config/craft-home/root names $shown, not this checkout ($main)." >&2
+      case $old in /* | ?:/*) [ -n "$was" ] || echo "That folder no longer exists." >&2 ;; esac
+      echo "Nothing written. To record this checkout, run: sh \"$root/scripts/sync-skills.sh\" --record-root --replace" >&2
+      exit 4
+    fi
+    mkdir -p "$HOME/.config/craft-home"
+    # Write a temp file and move it over, so a reader never sees half a path.
+    if ! { printf '%s\n' "$main" > "$rec.$$" && mv -f "$rec.$$" "$rec"; }; then rm -f "$rec.$$"; exit 1; fi
+  fi
 fi
 mkdir -p "$root/.cache"
 lock="$root/.cache/sync-skills.lock"

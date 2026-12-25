@@ -99,6 +99,18 @@ mkdir -p "$HOME/.config/craft-home"
 printf '%s\n' "$T/elsewhere" > "$HOME/.config/craft-home/root"
 out=$(upd)
 check "location mismatch reported" contains "$out" "location mismatch"
+check "mismatch hint names --record-root --replace" contains "$out" "--record-root --replace"
+# The recorded value reaches the agent: only its first line, no control characters.
+esc=$(printf '\033')
+printf '%s\n' "$T/else${esc}[31mwhere" "second line" > "$HOME/.config/craft-home/root"
+out=$(upd)
+check "mismatch shows the recorded first line" contains "$out" "$T/else[31mwhere"
+check "mismatch strips control characters" not_contains "$out" "$esc"
+check "mismatch drops later lines" not_contains "$out" "second line"
+# A relative path is a mismatch, even when it resolves from the current folder.
+printf '%s\n' craft-home > "$HOME/.config/craft-home/root"
+out=$(cd "$T" && upd)
+check "relative recorded path is a mismatch" contains "$out" "location mismatch"
 printf '%s\n' "$(cd "$home" && pwd -P)" > "$HOME/.config/craft-home/root"
 out=$(upd)
 check "no mismatch when the config names this folder" not_contains "$out" "mismatch"

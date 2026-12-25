@@ -234,4 +234,133 @@ rm -rf "$lock" "${T:?}/bin" "$T/seen-pid"
 run_sync --record-root >/dev/null 2>&1
 eq "--record-root writes the checkout path" "$(cd "$root" && pwd -P)" "$(cat "$HOME/.config/craft-home/root")"
 
+# --record-root never silently repoints a recorded root to another checkout
+# (#14). The same main checkout, however it is spelled, is kept quietly; a
+# different one is refused (exit 4, nothing written) unless --replace is given.
+rec=$HOME/.config/craft-home/root
+rootp=$(cd "$root" && pwd -P)
+# record <path>: what an earlier onboarding wrote
+record() { printf '%s\n' "$1" > "$rec"; }
+# record_root <checkout> [args...]: run --record-root from that checkout. Sets
+# rc and out (stdout and stderr).
+record_root() { d=$1; shift; out=$(sh "$d/scripts/sync-skills.sh" --record-root "$@" 2>&1); rc=$?; }
+# new_checkout <path>: another copy of craft-home, not a git repository
+new_checkout() { mkdir -p "$1/scripts"; cp "$REPO/scripts/sync-skills.sh" "$1/scripts/"; cp -R "$REPO/skills" "$1/skills"; }
+
+# An empty file counts as nothing recorded.
+: > "$rec"
+record_root "$root"
+eq "empty record: exit 0" 0 "$rc"
+eq "empty record: root written" "$rootp" "$(cat "$rec")"
+
+# Re-recording the same root.
+record "$rootp"
+record_root "$root"
+eq "same root: exit 0" 0 "$rc"
+eq "same root: file unchanged" "$rootp" "$(cat "$rec")"
+eq "same root: prints nothing" "" "$out"
+
+# The recorded value has a trailing slash.
+record "$rootp/"
+record_root "$root"
+eq "trailing slash: exit 0" 0 "$rc"
+eq "trailing slash: file unchanged" "$rootp/" "$(cat "$rec")"
+eq "trailing slash: prints nothing" "" "$out"
+
+# Run through a symlink to the checkout, with the real path recorded.
+ln -s "$rootp" "$T/link"
+record "$rootp"
+record_root "$T/link"
+eq "run via symlink: exit 0" 0 "$rc"
+eq "run via symlink: file unchanged" "$rootp" "$(cat "$rec")"
+eq "run via symlink: prints nothing" "" "$out"
+
+# The symlinked path is recorded, run from the real path.
+record "$T/link"
+record_root "$root"
+eq "symlink recorded: exit 0" 0 "$rc"
+eq "symlink recorded: file unchanged" "$T/link" "$(cat "$rec")"
+eq "symlink recorded: prints nothing" "" "$out"
+
+# Run from a linked git worktree of the recorded main checkout.
+main=$T/git-main
+new_checkout "$main"
+gitc init -q "$main"
+gitc -C "$main" add scripts skills
+gitc -C "$main" commit -q -m base
+gitc -C "$main" worktree add -q -b wt "$T/git-wt"
+mainp=$(cd "$main" && pwd -P)
+record "$mainp"
+record_root "$T/git-wt"
+eq "from a worktree: exit 0" 0 "$rc"
+eq "from a worktree: file unchanged" "$mainp" "$(cat "$rec")"
+eq "from a worktree: prints nothing" "" "$out"
+
+# Another real checkout is recorded: refused, nothing written, both paths and
+# the override flag named.
+other=$T/other
+new_checkout "$other"
+record "$other"
+record_root "$root"
+eq "different root: exit 4" 4 "$rc"
+eq "different root: file unchanged" "$other" "$(cat "$rec")"
+check "different root: names the recorded root" contains "$out" "$other"
+check "different root: names this checkout" contains "$out" "$rootp"
+check "different root: names --replace" contains "$out" "--replace"
+
+# --replace overwrites it.
+record "$other"
+record_root "$root" --replace
+eq "--replace: exit 0" 0 "$rc"
+eq "--replace: root overwritten" "$rootp" "$(cat "$rec")"
+
+# --replace with the same root recorded is fine too.
+record_root "$root" --replace
+eq "--replace, same root: exit 0" 0 "$rc"
+eq "--replace, same root: file holds the root" "$rootp" "$(cat "$rec")"
+
+# Paths with spaces.
+sroot="$T/with space/craft-home"
+new_checkout "$sroot"
+srootp=$(cd "$sroot" && pwd -P)
+record "$srootp"
+record_root "$sroot"
+eq "spaces, same root: exit 0" 0 "$rc"
+eq "spaces, same root: file unchanged" "$srootp" "$(cat "$rec")"
+eq "spaces, same root: prints nothing" "" "$out"
+sother="$T/other space/craft-home"
+new_checkout "$sother"
+record "$sother"
+record_root "$sroot"
+eq "spaces, different root: exit 4" 4 "$rc"
+eq "spaces, different root: file unchanged" "$sother" "$(cat "$rec")"
+check "spaces, different root: names the recorded root" contains "$out" "$sother"
+check "spaces, different root: names this checkout" contains "$out" "$srootp"
+check "spaces, different root: names --replace" contains "$out" "--replace"
+
+# A recorded folder that is gone: refused, and the output says so.
+record "$T/gone"
+record_root "$root"
+eq "gone root: exit 4" 4 "$rc"
+eq "gone root: file unchanged" "$T/gone" "$(cat "$rec")"
+check "gone root: says it no longer exists" contains "$out" "no longer exists"
+
+# A relative recorded path is refused, without the "no longer exists" note.
+record "craft-home"
+record_root "$root"
+eq "relative root: exit 4" 4 "$rc"
+eq "relative root: file unchanged" "craft-home" "$(cat "$rec")"
+check "relative root: no 'no longer exists'" not_contains "$out" "no longer exists"
+
+# A checkout path with a newline is refused, nothing written.
+nl="$T/a
+b"
+if mkdir "$nl" 2>/dev/null; then
+  new_checkout "$nl"
+  record "$rootp"
+  record_root "$nl" --replace
+  eq "newline path: exit 1" 1 "$rc"
+  eq "newline path: nothing written" "$rootp" "$(cat "$rec")"
+fi
+
 finish

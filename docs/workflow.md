@@ -14,26 +14,21 @@ gh repo list <user> --fork --limit 1000 --json name,parent \
 ```
 
 - Found: use it. No new fork.
-- Not found: if `<user>/<repo>` already exists (a personal repo with the same name, not a fork of storytold), the name is taken: ask the user for another name (e.g. `<repo>-craft`), confirm (rule 1), then `gh repo fork storytold/<repo> --clone=false --fork-name <name>`; `<fork>` = `<name>`. Check first, silent when free:
+- Not found: check the name with `gh repo view "<user>/<repo>" --json isFork,parent`. A fork of `storytold/<repo>`: use it. Another repo: the name is taken; ask the user for another name (e.g. `<repo>-craft`) and check it the same way. The name is free only if this fails with `Could not resolve`; on any other error, stop. Then confirm with the user (rule 1), naming the fork, and run `gh repo fork storytold/<repo> --clone=false`, with `--fork-name "<name>"` for another name; `<fork>` = that name.
+- A name from the user must match `^[A-Za-z0-9._-]{1,100}$`, must not start with `-` or `.` and must not end in `.git`. Quote it in every command.
 
 ```sh
-if gh repo view <user>/<repo> --json name >/dev/null 2>&1; then echo taken; fi
-```
-
-- Otherwise: confirm with the user (rule 1), then `gh repo fork storytold/<repo> --clone=false`; `<fork>` = `<repo>`.
-
-```sh
-gh repo view <user>/<fork> --json isFork,parent --jq '.isFork and .parent.owner.login == "storytold" and .parent.name == "<repo>"'   # must print true
-gh repo clone <user>/<fork> <craft-home>/repos/<repo>
-git -C <craft-home>/repos/<repo> remote -v                       # check: see below
+gh repo clone "<user>/<fork>" <craft-home>/repos/<repo>
+git -C <craft-home>/repos/<repo> remote get-url --all origin     # check: see below
+git -C <craft-home>/repos/<repo> remote get-url --all upstream   # check: see below
 git -C <craft-home>/repos/<repo> fetch upstream
 git -C <craft-home>/repos/<repo> branch -u upstream/main main    # main tracks storytold, not the fork
 git -C <craft-home>/repos/<repo> merge --ff-only upstream/main   # if it fails: see §2
 ```
 
-- The first `gh repo view` runs before cloning, and again after any clone, new or reused (`<user>/<fork>` = its `origin`). If it doesn't print `true`, stop: the repo is not a fork of `storytold/<repo>`. Never clone, fetch, branch or push into it.
+- Before cloning, run the `gh repo view` of the fork check (§3) on `<user>/<fork>`; after any clone, new or reused, run the whole check on its `origin`. On any mismatch, stop: never clone, fetch, branch or push into it.
 - `gh repo clone` of a fork adds the parent as `upstream` (`gh repo clone --help`).
-- Expected `remote -v`: `origin` = `<user>/<fork>`, `upstream` = `storytold/<repo>`.
+- Expected: `origin` = `<user>/<fork>`, `upstream` = exactly `storytold/<repo>`, each one line in a URL form from §3. If an `https` URL contains `@`, stop and tell the user without showing it (it may hold a token).
 - If `origin` points at `storytold/*`: stop and tell the user.
 - `<craft-home>/repos/craft-contrib` is a read-only copy of the rules, cloned at onboarding with only an `upstream` remote. For a task that changes craft-contrib (e.g. an RFC), find or create the fork as above, then `git -C <craft-home>/repos/craft-contrib remote add origin <url>` (URL format in §6).
 - A clone the user already has elsewhere is left alone: new worktrees always come from craft-home's own clone in `<craft-home>/repos/`. The exception is a worktree a tool already made from such a clone, which is adopted ("Worktrees made by another tool"). Branches are made from `upstream/main`, so an outdated fork is fine.
@@ -82,7 +77,7 @@ git remote get-url upstream
 | Inside a linked worktree whose `upstream` is exactly `storytold/<repo>` (whole URL, as in craft-start step 3), anywhere on disk | Adopt it |
 
 Adopt:
-- `git remote -v`: `origin` = user's fork, `upstream` = storytold (AGENTS.md rule 2). Then `git fetch upstream`.
+- `git remote get-url --all origin` and `upstream`: as expected in §1 (AGENTS.md rule 2). Then `git fetch upstream`.
 - Check for an open PR first (§4; on a detached HEAD, switch to a branch per §3 first). If one is open, do not update the branch: tell the user it is behind `upstream/main`. Merge only when a reviewer or maintainer asks, or to resolve a conflict they asked to fix (`standards/app-agents.md` rule 37; commands in §4).
 - No own commits (`git log upstream/main..HEAD` empty): `git merge --ff-only upstream/main`; if it fails, stop and tell the user.
 - Own commits, no PR open: `git rebase upstream/main`; if the branch was already pushed, the next push needs `--force-with-lease` (confirm with the user, §4).

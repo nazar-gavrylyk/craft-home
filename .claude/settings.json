@@ -23,11 +23,12 @@
       "Bash(gh run rerun *)", "Bash(gh run cancel *)", "Bash(gh -R *)", "Bash(gh --repo *)",
       "Bash(gh api *-X*)", "Bash(gh api *--method*)", "Bash(gh api * -f*)", "Bash(gh api * -F*)",
       "Bash(gh api *--field*)", "Bash(gh api *--raw-field*)", "Bash(gh api *--input*)", "Bash(gh api graphql*)",
-      "Bash(curl *)", "Bash(wget *)"
+      "Bash(curl *)", "Bash(wget *)", "Bash(cargo install *)", "Bash(cargo * install *)"
     ],
     "deny": [
       "Bash(git push --force *)", "Bash(git push -f *)", "Bash(git push --mirror *)",
-      "Bash(gh auth token*)", "Bash(gh auth status *-t*)", "Read(//**/.env)", "Read(//**/.env.*)"
+      "Bash(gh auth token*)", "Bash(gh auth status *-t*)", "Read(//**/.env)", "Read(//**/.env.*)",
+      "Bash(git credential*)", "Bash(gh auth git-credential*)"
     ]
   },
   "hooks": {
