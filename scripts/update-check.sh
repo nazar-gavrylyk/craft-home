@@ -9,11 +9,8 @@
 # (lines checked=<unix time of last good fetch>, declined=<sha>, failing=<unix time
 # fetches started failing, empty while they work>, warned=<unix time of last stale
 # notice>). Silent when there is nothing to say; never fails (always exit 0, offline
-# is fine). Blocks at most about 20 s: the fetch is stopped after 10 s by a watchdog
-# (no `timeout` on macOS), and sync-skills waits up to 10 s on its lock first. Also
-# refreshes this checkout's skill copies (scripts/sync-skills.sh).
-sh "$(dirname "$0")/sync-skills.sh" >/dev/null 2>&1 ||
-  echo "craft-home skill copies were not refreshed. Run sh \"$(cd "$(dirname "$0")" && pwd -P)/sync-skills.sh\"; if skills changed, ask the user to reopen the session."
+# is fine). Blocks at most about 10 s: the fetch is stopped after 10 s by a watchdog
+# (no `timeout` on macOS). Never touches tracked files.
 root=$(cd "$(dirname "$0")/.." 2>/dev/null && pwd -P) || exit 0
 gitdir=$(git -C "$root" rev-parse --path-format=absolute --git-dir 2>/dev/null) || exit 0
 common=$(git -C "$root" rev-parse --path-format=absolute --git-common-dir 2>/dev/null) || exit 0

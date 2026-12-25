@@ -1,2 +1,5 @@
 # Scripts must keep LF endings, also on Windows (core.autocrlf=true breaks sh).
 *.sh text eol=lf
+# Skill copies made by scripts/sync-skills.sh: collapsed in GitHub diffs.
+.claude/skills/** linguist-generated=true
+.agents/skills/** linguist-generated=true

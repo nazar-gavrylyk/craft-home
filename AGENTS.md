@@ -54,9 +54,9 @@ Order: `craft-onboard` -> `craft-lookup` -> `craft-start` -> `craft-pr` -> `craf
 - `craft-status`: lists tasks and their state.
 - `craft-update`: when craft-home has updates, or the user asks to update it.
 
-If the user asks for work and has not run the previous skill, run it first. If your agent hasn't loaded a skill (e.g. in a fresh worktree of craft-home), read `<craft-home>/skills/<name>/SKILL.md` and follow it.
+If the user asks for work and has not run the previous skill, run it first. If your agent hasn't loaded a skill (e.g. it reads neither `.claude/skills` nor `.agents/skills`), read `<craft-home>/skills/<name>/SKILL.md` and follow it.
 
-Skills live in `<craft-home>/skills/`; edit them only there. `.claude/skills` and `.agents/skills` are gitignored; `<craft-home>/scripts/sync-skills.sh` copies each skill there (other skills in those folders are kept, except copies of skills craft-home has removed).
+Skills live in `<craft-home>/skills/`; edit them only there. `.claude/skills` and `.agents/skills` hold committed copies that `<craft-home>/scripts/sync-skills.sh` makes of each skill (other skills in those folders are kept and stay gitignored, except copies of skills craft-home has removed). When changing craft-home's skills: edit `skills/` only, run `sh scripts/sync-skills.sh` in the checkout you edit (often a worktree of craft-home, not `<craft-home>`), and commit all three folders.
 
 ## Resuming work
 

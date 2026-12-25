@@ -1,11 +1,13 @@
 #!/bin/sh
 # Copy each skill in skills/ into the folders agents load skills from:
 # .claude/skills (Claude Code) and .agents/skills (Codex). Real copies, not
-# symlinks, so it also works on Windows. Edit skills/ only: the copies are
-# replaced here. Other skills in those folders are left alone, except copies
+# symlinks, so it also works on Windows. The craft-* copies are committed, so
+# a fresh clone has them before the first session. Edit skills/ only, run this,
+# and commit all three folders (tests/test-skill-copies.sh checks they match).
+# Other skills in those folders are left alone (and gitignored), except copies
 # of skills this script synced before that craft-home has since removed.
-# Runs at onboarding, after craft-update, and at every session start
-# (update-check.sh). Skips skills that are already up to date.
+# Runs at onboarding and after craft-update. Skips skills that are already up
+# to date.
 # --record-root (onboarding) also writes the main craft-home checkout to
 # ~/.config/craft-home/root, where agents look it up (AGENTS.md). If that file
 # already names another folder (or one that is gone), it writes nothing and
