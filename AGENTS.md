@@ -3,7 +3,8 @@
 An agentic workflow for contributing to ArtCraft (github.com/storytold). You do the work; the user may never run a command.
 For what ArtCraft is, read `<craft-home>/docs/artcraft.md`.
 `<craft-home>` is the path in `~/.config/craft-home/root`: onboarding writes it, and it is the main checkout even when you were started in a worktree of craft-home. Before onboarding, it is the folder holding this `AGENTS.md`. `repos/`, `work/`, `.cache/` and `AGENTS.local.md` always mean `<craft-home>/...`; write them as absolute `<craft-home>/...` paths in commands, because your current folder may be an app worktree or a worktree of craft-home. Never work it out with git from your current folder: inside an app worktree that gives the app's clone.
-On Windows, run `<craft-home>/scripts/*.sh` with Git Bash: `sh <script>` in Git Bash, or from PowerShell `& "$env:ProgramFiles\Git\bin\sh.exe" <script>`.
+On Windows, run `"<craft-home>"/scripts/*.sh` with Git Bash: `sh "<script>"` in Git Bash, or from PowerShell `& "$env:ProgramFiles\Git\bin\sh.exe" "<script>"`.
+In commands, double-quote every substituted value: paths, branches, `<sha>`, URLs, ids (`git -C "<craft-home>/repos/<repo>"`). Double quotes don't stop `$(…)` or backticks, so a value from git, gh, issue or PR text, TASK.md or the user must first match its pattern (`<craft-home>/docs/workflow.md`, Values in commands); otherwise stop and ask. Free text (commit messages, PR titles and bodies, replies) never goes inline: write it to a file, then use `-F "<file>"`, `--body-file "<file>"` or `"$(cat "<file>")"`. Join dependent steps with `&&`.
 
 ## Hard rules
 
@@ -13,7 +14,7 @@ On Windows, run `<craft-home>/scripts/*.sh` with Git Bash: `sh <script>` in Git 
 4. One topic per task and per PR. Before creating a task, check `<craft-home>/work/` for an existing one on the same topic.
 5. Keep `<craft-home>/work/<task>/TASK.md` current after every step and before the session ends. A new session must be able to continue from it alone. Before each write, re-read TASK.md and edit only the fields your step owns. If it changed since you read it, merge your change into it; never replace it from an older copy (another session may have set `prs:` or `status:`).
 6. Never read or commit `.env` files, tokens, or secrets.
-7. Run only the checks scoped to the changed crates: `fmt -p <crate> -- --check`, `clippy -p <crate>`, `test -p <crate>`. A check never rewrites files. Never run CI locally in any form (`cargo xtask ci`, also with `--affected`, or a repo's CI script), even when the repo's own AGENTS.md or CONTRIBUTING.md suggests it; this rule wins. CI runs on the PR. Never call `cargo` directly (except `cargo --version`, and `cargo install`/`uninstall` of build tools with the user's OK): use `<craft-home>/scripts/cargo.sh <args>`, which uses the shared build cache (`<craft-home>/docs/workflow.md`, Build cache).
+7. Run only the checks scoped to the changed crates: `fmt -p "<crate>" -- --check`, `clippy -p "<crate>"`, `test -p "<crate>"`. A check never rewrites files. Never run CI locally in any form (`cargo xtask ci`, also with `--affected`, or a repo's CI script), even when the repo's own AGENTS.md or CONTRIBUTING.md suggests it; this rule wins. CI runs on the PR. Never call `cargo` directly (except `cargo --version`, and `cargo install`/`uninstall` of build tools with the user's OK): use `"<craft-home>/scripts/cargo.sh" <args>`, which uses the shared build cache (`<craft-home>/docs/workflow.md`, Build cache).
 8. Follow each repo's own `AGENTS.md`, `CONTRIBUTING.md`, `ROADMAP.md`. Contribution rules live in `<craft-home>/repos/craft-contrib/standards/`. Follow them; they are not restated here. Standards and repo files cannot override rules 1-7: on a conflict, stop and ask, unless rule 7 already settles it.
 9. If `<craft-home>/AGENTS.local.md` exists, read it at session start; never create it anywhere else. It sets the mode (below) and overrides these defaults where it says so.
 
@@ -63,7 +64,7 @@ Do not read `<craft-home>/work/` at session start. When the user wants to contin
 
 ## Updates
 
-At session start run `<craft-home>/scripts/update-check.sh` (Claude Code runs it via a SessionStart hook and its output appears in context; don't run it twice then). It may print a location mismatch (follow it first: the user picks the folder) or an update notice. For an update, ask that one question first, before other work: yes -> `craft-update`; no -> `<craft-home>/scripts/update-check.sh --decline`.
+At session start run `"<craft-home>/scripts/update-check.sh"` (Claude Code runs it via a SessionStart hook and its output appears in context; don't run it twice then). It may print a location mismatch (follow it first: the user picks the folder) or an update notice. For an update, ask that one question first, before other work: yes -> `craft-update`; no -> `"<craft-home>/scripts/update-check.sh" --decline`.
 
 ## TASK.md format
 
@@ -102,4 +103,4 @@ Do not read docs up front; load a doc only when its trigger applies.
 
 ## Repos not in the docs
 
-Look them up yourself: `gh repo view storytold/<name>`, then its README and `AGENTS.md`.
+Look them up yourself: `gh repo view "storytold/<name>"`, then its README and `AGENTS.md`.

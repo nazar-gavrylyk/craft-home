@@ -62,6 +62,7 @@ need ask \
 # `--force *` does not match `--force-with-lease=...`.
 need deny \
   'Bash(git push --force *)' 'Bash(git push -f *)' 'Bash(git push --mirror *)' \
+  'Bash(git * push --force *)' 'Bash(git * push -f *)' 'Bash(git * push --mirror *)' \
   'Bash(gh auth token*)' 'Bash(gh auth status *-t*)' 'Read(//**/.env)' 'Read(//**/.env.*)' \
   'Bash(git credential*)' 'Bash(gh auth git-credential*)'
 
