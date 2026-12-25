@@ -3,5 +3,8 @@ repos/*
 work/
 AGENTS.local.md
 .cache/
-.claude/skills/
-.agents/skills/
+# Skill copies: craft-home's own (craft-*) are committed, the user's stay ignored.
+/.claude/skills/*
+!/.claude/skills/craft-*/
+/.agents/skills/*
+!/.agents/skills/craft-*/

@@ -280,7 +280,8 @@ out=$(sh "$spr/scripts/update-check.sh" --force 2>&1); rc=$?
 online
 eq "space in path: offline run exits 0" 0 "$rc"
 check "space in path: stale notice quotes the folder" contains "$out" "git -C \"$spr\" fetch origin main"
-check "space in path: skill copies refreshed" not_contains "$out" "not refreshed"
+check "space in path: no skill copies made" [ ! -e "$spr/.claude/skills" ]
+check "space in path: no .agents skill copies made" [ ! -e "$spr/.agents/skills" ]
 check "space in path: no location mismatch" not_contains "$out" "mismatch"
 check "space in path: state file complete" state_ok "$sstate"
 push_commit five
