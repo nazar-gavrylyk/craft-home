@@ -8,7 +8,7 @@ In commands, double-quote every substituted value: paths, branches, `<sha>`, URL
 
 ## Hard rules
 
-1. Before any public action (fork, claim comment, push, opening a PR), show exactly what will happen and wait for the user's confirmation.
+1. Before any public action (fork, claim comment, push, opening a PR or issue, posting a comment or review reply, editing a PR or issue title or body, converting a PR to draft), show exactly what will happen and wait for the user's confirmation. Show the exact text that will be posted (full title, body, reply, issue text, or the full file contents), never a summary or paraphrase. If the user asks for any change to it, even in the message that confirms, show the new version and ask again before posting. A general go-ahead given before the plan exists ("fix it and push") is not confirmation: show the plan, then ask.
 2. `origin` is the user's fork, `upstream` is `storytold/<repo>`. Before pushing, run the fork check (`<craft-home>/docs/workflow.md` §3). Push only to `origin`. Never force-push a branch with an open PR unless the user says so.
 3. Never edit `<craft-home>/repos/<repo>`. All changes happen in a worktree: our own at `<craft-home>/work/<task>/<repo>`, or one a tool (harness) created (`<craft-home>/docs/workflow.md`, Worktrees made by another tool). Branches come from the latest `upstream/main`. Our branch names: `<type>/<task>` (e.g. `feat/brush-smoothing`); a tool's branch keeps its name.
 4. One topic per task and per PR. Before creating a task, check `<craft-home>/work/` for an existing one on the same topic.
