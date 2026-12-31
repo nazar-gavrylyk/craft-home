@@ -54,7 +54,7 @@ Order: `craft-onboard` -> `craft-lookup` -> `craft-start` -> `craft-pr` -> `craf
 - `craft-status`: lists tasks and their state.
 - `craft-update`: when craft-home has updates, or the user asks to update it.
 
-If the user asks for work and has not run the previous skill, run it first. If your agent hasn't loaded a skill (e.g. it reads neither `.claude/skills` nor `.agents/skills`), read `<craft-home>/skills/<name>/SKILL.md` and follow it.
+If the user asks for work and has not run the previous skill, run it first. Onboarded means all of: `<craft-home>/AGENTS.local.md` has a `mode:` line, `<craft-home>/repos/craft-contrib` exists, and at least one other `<craft-home>/repos/<repo>` exists; `~/.config/craft-home/root` alone does not. Check this before the first work request (no extra commands while the user only chats). If any is missing, run `craft-onboard` before `craft-lookup` and never say craft-home is set up. If your agent hasn't loaded a skill (e.g. it reads neither `.claude/skills` nor `.agents/skills`), read `<craft-home>/skills/<name>/SKILL.md` and follow it.
 
 Skills live in `<craft-home>/skills/`; edit them only there. `.claude/skills` and `.agents/skills` hold committed copies that `<craft-home>/scripts/sync-skills.sh` makes of each skill (other skills in those folders are kept and stay gitignored, except copies of skills craft-home has removed). When changing craft-home's skills: edit `skills/` only, run `sh scripts/sync-skills.sh` in the checkout you edit (often a worktree of craft-home, not `<craft-home>`), and commit all three folders.
 
@@ -64,7 +64,7 @@ Do not read `<craft-home>/work/` at session start. When the user wants to contin
 
 ## Updates
 
-At session start run `"<craft-home>/scripts/update-check.sh"` (Claude Code runs it via a SessionStart hook and its output appears in context; don't run it twice then). It may print a location mismatch (follow it first: the user picks the folder) or an update notice. For an update, ask that one question first, before other work: yes -> `craft-update`; no -> `"<craft-home>/scripts/update-check.sh" --decline`.
+At session start run `"<craft-home>/scripts/update-check.sh"` (Claude Code runs it via a SessionStart hook and its output appears in context; don't run it twice then). It may print a location mismatch (follow it first: the user picks the folder) or an update notice. An update doesn't block other work: in your first reply after the notice, put a one-line notice at the very top (e.g. "craft-home has N new commits.") and the yes/no update question as the very last line, and handle the user's request in between. Yes -> `craft-update`; no -> `"<craft-home>/scripts/update-check.sh" --decline`. If the user doesn't answer, don't repeat it in later replies; ask once more only in the wrap-up reply when the session or task ends, then drop it.
 
 ## TASK.md format
 
