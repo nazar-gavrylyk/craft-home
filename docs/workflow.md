@@ -7,7 +7,7 @@ Branch = `<type>/<task>`. Worktree = `<craft-home>/work/<task>/<repo>`. Confirm 
 
 Every substituted value is double-quoted (AGENTS.md). A value from git, gh, TASK.md, issue or PR text or the user goes into a command only if it matches its pattern; otherwise stop and ask the user:
 
-- `<branch>`: `^[A-Za-z0-9._][A-Za-z0-9._/-]*$` (no leading `-`).
+- `<branch>`, `<local>`: `^[A-Za-z0-9._][A-Za-z0-9._/-]*$` (no leading `-`).
 - `<repo>`: `^[A-Za-z0-9_-][A-Za-z0-9._-]*$` (no leading `.`, so never `..`).
 - `<n>`, `<N>`, `<id>`, `<run-id>`: digits only (gh reads a `-F` value starting with `@` as a file).
 - `<sha>`, `<head>`, `<headRefOid>`, `<old>`: `^[0-9a-f]{40}$`.
@@ -95,7 +95,7 @@ Adopt:
 - Check for an open PR first (§4; on a detached HEAD, switch to a branch per §3 first). If one is open, do not update the branch: tell the user it is behind `upstream/main`. Merge only when a reviewer or maintainer asks, or to resolve a conflict they asked to fix (`standards/app-agents.md` rule 37; commands in §4).
 - No own commits (`git log upstream/main..HEAD` empty): `git merge --ff-only upstream/main`; if it fails, stop and tell the user.
 - Own commits, no PR open: `git rebase upstream/main`; if the branch was already pushed, the next push needs `--force-with-lease` (confirm with the user, §4).
-- Keep the tool's branch name; renaming can break the tool. Add the absolute worktree path to TASK.md `worktrees:`.
+- Keep the tool's local branch name; renaming can break the tool. It is pushed to the fork as TASK.md `branch:` (§3). Add the absolute worktree path to TASK.md `worktrees:`.
 
 State: TASK.md and notes always live in `<craft-home>/work/<task>/`, wherever the code is. Our worktree is `<craft-home>/work/<task>/<repo>`; a tool's worktree is listed by path.
 
@@ -103,7 +103,9 @@ Cleanup: never remove or move a worktree you didn't create (path outside `<craft
 
 ## 3. Work and push
 
-`<worktree>` is the path from TASK.md `worktrees:`. `<branch>` = `git -C "<worktree>" branch --show-current` (our `<type>/<task>`, or the tool's branch); it must match the branch pattern (Values in commands). If it prints nothing (a tool's worktree on a detached HEAD), first `git -C "<worktree>" switch -c "<type>/<task>"` and tell the user.
+`<worktree>` is the path from TASK.md `worktrees:`. `<local>` = `git -C "<worktree>" branch --show-current` (our `<type>/<task>`, or the tool's branch), for local operations. If it prints nothing (a tool's worktree on a detached HEAD), first `git -C "<worktree>" switch -c "<type>/<task>"` and tell the user.
+
+`<branch>` is the name on the fork, from TASK.md `branch:` (for our own worktree it equals `<local>`). If it is `none`, set it to `<type>/<task>` and record it. If there is no `branch:` line (older TASK.md), use `<local>` if it has the form `<type>/<task>`, otherwise ask the user for the name; record it. `<local>` and `<branch>` must both match the branch pattern (Values in commands).
 
 Commit: review every file in `git -C "<worktree>" status --short` first. Add only files that belong to the change, by name; a name outside `[A-Za-z0-9._/ +-]` means stop and ask. Never add `.env` or other secrets (AGENTS.md rule 6), logs, screenshots or scratch files; if a file looks unrelated, ask the user. Write the message to `<craft-home>/work/<task>/notes/commit-msg.txt`, then (one `"<file>"` per file):
 
@@ -111,10 +113,10 @@ Commit: review every file in `git -C "<worktree>" status --short` first. Add onl
 git -C "<worktree>" add -- "<file>" && git -C "<worktree>" commit -F "<craft-home>/work/<task>/notes/commit-msg.txt"
 ```
 
-Push, a public action (AGENTS.md rule 1): record `git -C "<worktree>" rev-parse HEAD` as `<sha>`, run the fork check and the secret scan below (on any error, mismatch or hit, stop), show the user the literal push URL, `<branch>` and `<sha>`, and ask. Fix the remote (§6) only with the user's OK. After confirmation push exactly `<sha>`, with the literal `<branch>`:
+Push, a public action (AGENTS.md rule 1): record `git -C "<worktree>" rev-parse HEAD` as `<sha>`, run the fork check and the secret scan below (on any error, mismatch or hit, stop), show the user the literal push URL, `<local>`, `<branch>` (the name it is pushed as) and `<sha>`, and ask. Fix the remote (§6) only with the user's OK. After confirmation push exactly `<sha>`, with the literal `<local>` and `<branch>`:
 
 ```sh
-[ "$(git -C "<worktree>" rev-parse HEAD)" = "<sha>" ] && git -C "<worktree>" push -u origin "<branch>" && [ "$(git -C "<worktree>" ls-remote "<push URL>" "refs/heads/<branch>" | cut -f1)" = "<sha>" ]
+[ "$(git -C "<worktree>" rev-parse HEAD)" = "<sha>" ] && git -C "<worktree>" push -u origin "<local>:<branch>" && [ "$(git -C "<worktree>" ls-remote "<push URL>" "refs/heads/<branch>" | cut -f1)" = "<sha>" ]
 ```
 
 Fork check, before every push, in `<worktree>` (or the clone being checked, §1); on any error or mismatch, stop and do not push:
@@ -135,7 +137,7 @@ git -C "<worktree>" diff --numstat "<base>...HEAD" | grep '^-' || true # binary 
 
 ## 4. Update a branch
 
-`<worktree>` is the path from TASK.md `worktrees:` (when adopting, the current worktree); `<branch>` is `git -C "<worktree>" branch --show-current`, and must match the branch pattern (Values in commands). If that prints nothing (detached HEAD), switch to a branch per §3 first; never run the check below with an empty `<branch>`.
+`<worktree>` is the path from TASK.md `worktrees:` (when adopting, the current worktree); `<local>` and `<branch>` are as in §3 (on a detached HEAD, switch to a branch first). Never run the check below with an empty `<branch>`. If `<local>` differs from `<branch>`, run it for each: an open PR under either name counts.
 
 Before any rebase, merge or force-push of the task branch, check for an open PR live, not from TASK.md (`<user>` from §1):
 
@@ -212,7 +214,7 @@ Delete the task folder only if every PR in `prs:` is MERGED or CLOSED. The line 
 
 Otherwise keep the folder: remove the gone paths from `worktrees:` in TASK.md and write the blocker in `## Next`.
 
-Optionally, for a MERGED or CLOSED PR only (deleting an open PR's branch closes it), delete the remote branch: `git -C "<craft-home>/repos/<repo>" push origin --delete "<type>/<task>"` (confirm first).
+Optionally, for a MERGED or CLOSED PR only (deleting an open PR's branch closes it), delete the remote branch (`<branch>` = TASK.md `branch:`, §3): `git -C "<craft-home>/repos/<repo>" push origin --delete "<branch>"` (confirm first).
 
 ## 6. Recovery
 

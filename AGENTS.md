@@ -10,7 +10,7 @@ In commands, double-quote every substituted value: paths, branches, `<sha>`, URL
 
 1. Before any public action (fork, claim comment, push, opening a PR or issue, posting a comment or review reply, editing a PR or issue title or body, converting a PR to draft), show exactly what will happen and wait for the user's confirmation. Show the exact text that will be posted (full title, body, reply, issue text, or the full file contents), never a summary or paraphrase. If the user asks for any change to it, even in the message that confirms, show the new version and ask again before posting. A general go-ahead given before the plan exists ("fix it and push") is not confirmation: show the plan, then ask.
 2. `origin` is the user's fork, `upstream` is `storytold/<repo>`. Before pushing, run the fork check (`<craft-home>/docs/workflow.md` §3). Push only to `origin`. Never force-push a branch with an open PR unless the user says so.
-3. Never edit `<craft-home>/repos/<repo>`. All changes happen in a worktree: our own at `<craft-home>/work/<task>/<repo>`, or one a tool (harness) created (`<craft-home>/docs/workflow.md`, Worktrees made by another tool). Branches come from the latest `upstream/main`. Our branch names: `<type>/<task>` (e.g. `feat/brush-smoothing`); a tool's branch keeps its name.
+3. Never edit `<craft-home>/repos/<repo>`. All changes happen in a worktree: our own at `<craft-home>/work/<task>/<repo>`, or one a tool (harness) created (`<craft-home>/docs/workflow.md`, Worktrees made by another tool). Branches come from the latest `upstream/main`. Our branch names: `<type>/<task>` (e.g. `feat/brush-smoothing`); a tool's local branch keeps its name, but is pushed to the fork as `<type>/<task>` (TASK.md `branch:`).
 4. One topic per task and per PR. Before creating a task, check `<craft-home>/work/` for an existing one on the same topic.
 5. Keep `<craft-home>/work/<task>/TASK.md` current after every step and before the session ends. A new session must be able to continue from it alone. Before each write, re-read TASK.md and edit only the fields your step owns. If it changed since you read it, merge your change into it; never replace it from an older copy (another session may have set `prs:` or `status:`). Change a frontmatter field by replacing its whole line, matched at line start (`^prs:`), never by substring (`prs:` also ends `shared-prs:`); then re-read the frontmatter: only the intended lines may differ.
 6. Never read or commit `.env` files, tokens, or secrets.
@@ -74,6 +74,7 @@ task: <topic>
 status: lookup | in-progress | pr-open | done
 repos: [<repo>]
 worktrees: []   # absolute paths
+branch: none   # branch name on the fork: <type>/<task>, e.g. fix/brush-smoothing
 issue: <storytold/repo#N or none>
 claim: <link or none>
 prs: []
