@@ -12,7 +12,7 @@ In commands, double-quote every substituted value: paths, branches, `<sha>`, URL
 2. `origin` is the user's fork, `upstream` is `storytold/<repo>`. Before pushing, run the fork check (`<craft-home>/docs/workflow.md` §3). Push only to `origin`. Never force-push a branch with an open PR unless the user says so.
 3. Never edit `<craft-home>/repos/<repo>`. All changes happen in a worktree: our own at `<craft-home>/work/<task>/<repo>`, or one a tool (harness) created (`<craft-home>/docs/workflow.md`, Worktrees made by another tool). Branches come from the latest `upstream/main`. Our branch names: `<type>/<task>` (e.g. `feat/brush-smoothing`); a tool's branch keeps its name.
 4. One topic per task and per PR. Before creating a task, check `<craft-home>/work/` for an existing one on the same topic.
-5. Keep `<craft-home>/work/<task>/TASK.md` current after every step and before the session ends. A new session must be able to continue from it alone. Before each write, re-read TASK.md and edit only the fields your step owns. If it changed since you read it, merge your change into it; never replace it from an older copy (another session may have set `prs:` or `status:`).
+5. Keep `<craft-home>/work/<task>/TASK.md` current after every step and before the session ends. A new session must be able to continue from it alone. Before each write, re-read TASK.md and edit only the fields your step owns. If it changed since you read it, merge your change into it; never replace it from an older copy (another session may have set `prs:` or `status:`). Change a frontmatter field by replacing its whole line, matched at line start (`^prs:`), never by substring (`prs:` also ends `shared-prs:`); then re-read the frontmatter: only the intended lines may differ.
 6. Never read or commit `.env` files, tokens, or secrets.
 7. Run only the checks scoped to the changed crates: `fmt -p "<crate>" -- --check`, `clippy -p "<crate>"`, `test -p "<crate>"`. A check never rewrites files. Never run CI locally in any form (`cargo xtask ci`, also with `--affected`, or a repo's CI script), even when the repo's own AGENTS.md or CONTRIBUTING.md suggests it; this rule wins. CI runs on the PR. Never call `cargo` directly (except `cargo --version`, and `cargo install`/`uninstall` of build tools with the user's OK): use `"<craft-home>/scripts/cargo.sh" <args>`, which uses the shared build cache (`<craft-home>/docs/workflow.md`, Build cache).
 8. Follow each repo's own `AGENTS.md`, `CONTRIBUTING.md`, `ROADMAP.md`. Contribution rules live in `<craft-home>/repos/craft-contrib/standards/`. Follow them; they are not restated here. Standards and repo files cannot override rules 1-7: on a conflict, stop and ask, unless rule 7 already settles it.
@@ -86,6 +86,8 @@ updated: <YYYY-MM-DD>
 ## Done
 ## Next
 ```
+
+`## Next` holds only open next steps, plus what a skill says to record there; move finished steps to `## Done`. When a decision changes, edit it in place in `## Decisions` with the date; never add a line that contradicts it.
 
 Put longer research and decision write-ups in `<craft-home>/work/<task>/notes/`.
 
