@@ -97,5 +97,5 @@ fi
 [ "$(git -C "$root" branch --show-current 2>/dev/null)" = main ] || exit 0
 n=$(git -C "$root" rev-list --count HEAD..origin/main 2>/dev/null)
 case "$n" in ""|0|*[!0-9]*) exit 0 ;; esac
-echo "craft-home update available: $n new commit(s). Ask the user once: \"craft-home has updates ($n new commit(s)). Update now?\" Yes -> run craft-update. No -> run sh \"$root/scripts/update-check.sh\" --decline."
+echo "craft-home update available: $n new commit(s). Don't block other work (AGENTS.md, Updates): a one-line notice at the top of your next reply, and as its last line ask \"craft-home has updates ($n new commit(s)). Update now?\" Yes -> run craft-update. No -> run sh \"$root/scripts/update-check.sh\" --decline."
 exit 0
