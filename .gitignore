@@ -2,6 +2,7 @@ repos/*
 !repos/.gitkeep
 work/
 AGENTS.local.md
+docs/local/
 .cache/
 # Skill copies: craft-home's own (craft-*) are committed, the user's stay ignored.
 /.claude/skills/*

@@ -81,6 +81,7 @@ Open your agent in that folder and ask it to "onboard me" (in Claude Code you ca
 - Nothing public (fork, comment, push, PR) happens without your confirmation.
 - When craft-home has updates, the agent asks once at the start of a session, summarizes them, and updates only if you agree. Claude Code runs this check automatically (a session-start hook); other agents run it because `AGENTS.md` tells them to, so if yours skips it, ask it to "update craft-home".
 - `AGENTS.local.md` (gitignored) holds your mode (`guided` or `experienced`, asked at onboarding) and personal overrides.
+- `docs/local/` (gitignored) holds your own docs. List each one in `AGENTS.local.md` with when to read it, so agents load it only when needed.
 
 ## Feedback
 
